@@ -73,6 +73,9 @@ func (stmt *Statement) WriteString(str string) (int, error) {
 
 // WriteByte write byte
 func (stmt *Statement) WriteByte(c byte) error {
+	if c == 10 {
+		return nil
+	}
 	return stmt.SQL.WriteByte(c)
 }
 
