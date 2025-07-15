@@ -268,15 +268,14 @@ func (stmt *Statement) AddVar(writer clause.Writer, vars ...interface{}) {
 
 // AddClause add clause
 func (stmt *Statement) AddClause(v clause.Interface) {
-	if optimizer, ok := v.(StatementModifier); ok {
-		optimizer.ModifyStatement(stmt)
-	} else {
-		name := v.Name()
-		c := stmt.Clauses[name]
-		c.Name = name
-		v.MergeClause(&c)
-		stmt.Clauses[name] = c
+	if stmt.Clauses == nil {
+		stmt.Clauses = map[string]clause.Clause{}
 	}
+
+	name := v.Name()
+	c := clause.Clause{Name: name}
+	v.MergeClause(&c)
+	stmt.Clauses[name] = c
 }
 
 // AddClauseIfNotExists add clause if not exists
