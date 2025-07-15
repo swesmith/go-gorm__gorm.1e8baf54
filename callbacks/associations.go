@@ -376,59 +376,83 @@ func onConflictOption(stmt *gorm.Statement, s *schema.Schema, defaultUpdatingCol
 }
 
 func saveAssociations(db *gorm.DB, rel *schema.Relationship, rValues reflect.Value, selectColumns map[string]bool, restricted bool, defaultUpdatingColumns []string) error {
-	// stop save association loop
+	// Check if associations have already been saved to avoid infinite loops
 	if checkAssociationsSaved(db, rValues) {
 		return nil
 	}
 
-	var (
-		selects, omits []string
-		onConflict     = onConflictOption(db.Statement, rel.FieldSchema, defaultUpdatingColumns)
-		refName        = rel.Name + "."
-		values         = rValues.Interface()
-	)
+	// Get the schema for the relationship's field
+	fieldSchema := rel.FieldSchema
+	if fieldSchema == nil {
+		return nil
+	}
 
-	for name, ok := range selectColumns {
-		columnName := ""
-		if strings.HasPrefix(name, refName) {
-			columnName = strings.TrimPrefix(name, refName)
+	// Create a new DB session for saving associations
+	reflectValue := rValues
+	tx := db.Session(&gorm.Session{NewDB: true}).Model(reflect.New(rel.FieldSchema.ModelType).Interface())
+
+	// Apply the same configuration as the parent DB
+	tx.Statement.SkipHooks = db.Statement.SkipHooks
+	tx.Statement.DisableNestedTransaction = true
+
+	// Check if we're dealing with a slice of values
+	switch reflectValue.Kind() {
+	case reflect.Slice, reflect.Array:
+		// If the slice is empty, nothing to save
+		if reflectValue.Len() == 0 {
+			return nil
 		}
 
-		if columnName != "" {
-			if ok {
-				selects = append(selects, columnName)
-			} else {
-				omits = append(omits, columnName)
+		// Check if we need to select specific columns for the association
+		selectedColumns := make([]string, 0, len(fieldSchema.DBNames))
+		for _, dbName := range fieldSchema.DBNames {
+			if v, ok := selectColumns[rel.Name+"."+dbName]; (ok && v) || (!ok && !restricted) {
+				selectedColumns = append(selectedColumns, dbName)
 			}
 		}
+
+		// If we have selected columns, specify them in the query
+		if len(selectedColumns) > 0 {
+			tx = tx.Select(selectedColumns)
+		} else if restricted {
+			// If restricted and no columns selected, select only primary keys
+			tx = tx.Select(fieldSchema.PrimaryFieldDBNames)
+		}
+
+		// Configure on-conflict behavior
+		onConflict := onConflictOption(tx.Statement, fieldSchema, defaultUpdatingColumns)
+		
+		// Save the associations with the configured options
+		return tx.Clauses(onConflict).Session(&gorm.Session{
+			SkipHooks:                db.Statement.SkipHooks,
+			DisableNestedTransaction: true,
+		}).Create(reflectValue.Interface()).Error
+
+	case reflect.Struct:
+		// For a single struct, similar process as for slices
+		selectedColumns := make([]string, 0, len(fieldSchema.DBNames))
+		for _, dbName := range fieldSchema.DBNames {
+			if v, ok := selectColumns[rel.Name+"."+dbName]; (ok && v) || (!ok && !restricted) {
+				selectedColumns = append(selectedColumns, dbName)
+			}
+		}
+
+		if len(selectedColumns) > 0 {
+			tx = tx.Select(selectedColumns)
+		} else if restricted {
+			tx = tx.Select(fieldSchema.PrimaryFieldDBNames)
+		}
+
+		onConflict := onConflictOption(tx.Statement, fieldSchema, defaultUpdatingColumns)
+		
+		return tx.Clauses(onConflict).Session(&gorm.Session{
+			SkipHooks:                db.Statement.SkipHooks,
+			DisableNestedTransaction: true,
+		}).Create(reflectValue.Interface()).Error
+
+	default:
+		return nil
 	}
-
-	tx := db.Session(&gorm.Session{NewDB: true}).Clauses(onConflict).Session(&gorm.Session{
-		FullSaveAssociations:     db.FullSaveAssociations,
-		SkipHooks:                db.Statement.SkipHooks,
-		DisableNestedTransaction: true,
-	})
-
-	db.Statement.Settings.Range(func(k, v interface{}) bool {
-		tx.Statement.Settings.Store(k, v)
-		return true
-	})
-
-	if tx.Statement.FullSaveAssociations {
-		tx = tx.Set("gorm:update_track_time", true)
-	}
-
-	if len(selects) > 0 {
-		tx = tx.Select(selects)
-	} else if restricted && len(omits) == 0 {
-		tx = tx.Omit(clause.Associations)
-	}
-
-	if len(omits) > 0 {
-		tx = tx.Omit(omits...)
-	}
-
-	return db.AddError(tx.Create(values).Error)
 }
 
 // check association values has been saved
