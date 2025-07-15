@@ -68,7 +68,12 @@ type StatementModifier interface {
 
 // WriteString write string
 func (stmt *Statement) WriteString(str string) (int, error) {
-	return stmt.SQL.WriteString(str)
+	l := len(str)
+	if len(str) > 0 {
+		str = str + " "
+	}
+	_, err := stmt.SQL.WriteString(str)
+	return l, err
 }
 
 // WriteByte write byte
