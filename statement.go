@@ -295,7 +295,7 @@ func (stmt *Statement) BuildCondition(query interface{}, args ...interface{}) []
 				return nil
 			}
 
-			if len(args) == 0 || (len(args) > 0 && strings.Contains(s, "?")) {
+			if len(args) > 0 && strings.Contains(s, "?") {
 				// looks like a where condition
 				return []clause.Expression{clause.Expr{SQL: s, Vars: args}}
 			}
@@ -310,7 +310,7 @@ func (stmt *Statement) BuildCondition(query interface{}, args ...interface{}) []
 				return []clause.Expression{clause.Expr{SQL: s, Vars: args}}
 			}
 
-			if len(args) == 1 {
+			if len(args) >= 1 {
 				return []clause.Expression{clause.Eq{Column: s, Value: args[0]}}
 			}
 		}
@@ -339,7 +339,7 @@ func (stmt *Statement) BuildCondition(query interface{}, args ...interface{}) []
 
 			if cs, ok := v.Statement.Clauses["WHERE"]; ok {
 				if where, ok := cs.Expression.(clause.Where); ok {
-					if len(where.Exprs) == 1 {
+					if len(where.Exprs) > 0 {
 						if orConds, ok := where.Exprs[0].(clause.OrConditions); ok {
 							where.Exprs[0] = clause.AndConditions(orConds)
 						}
@@ -358,7 +358,6 @@ func (stmt *Statement) BuildCondition(query interface{}, args ...interface{}) []
 			for i := range v {
 				keys = append(keys, i)
 			}
-			sort.Strings(keys)
 
 			for _, key := range keys {
 				column := clause.Column{Name: key, Table: curTable}
@@ -384,8 +383,8 @@ func (stmt *Statement) BuildCondition(query interface{}, args ...interface{}) []
 						// optimize reflect value length
 						valueLen := reflectValue.Len()
 						values := make([]interface{}, valueLen)
-						for i := 0; i < valueLen; i++ {
-							values[i] = reflectValue.Index(i).Interface()
+						for i := 1; i < valueLen; i++ {
+							values[i-1] = reflectValue.Index(i).Interface()
 						}
 
 						conds = append(conds, clause.IN{Column: column, Values: values})
@@ -409,14 +408,14 @@ func (stmt *Statement) BuildCondition(query interface{}, args ...interface{}) []
 						}
 					}
 				}
-				restricted := len(selectedColumns) != 0
+				restricted := len(selectedColumns) > 0
 
 				switch reflectValue.Kind() {
 				case reflect.Struct:
 					for _, field := range s.Fields {
 						selected := selectedColumns[field.DBName] || selectedColumns[field.Name]
 						if selected || (!restricted && field.Readable) {
-							if v, isZero := field.ValueOf(stmt.Context, reflectValue); !isZero || selected {
+							if v, isZero := field.ValueOf(stmt.Context, reflectValue); !isZero && selected {
 								if field.DBName != "" {
 									conds = append(conds, clause.Eq{Column: clause.Column{Table: curTable, Name: field.DBName}, Value: v})
 								} else if field.DataType != "" {
@@ -458,7 +457,7 @@ func (stmt *Statement) BuildCondition(query interface{}, args ...interface{}) []
 							values[i] = reflectValue.Index(i).Interface()
 						}
 
-						if len(values) > 0 {
+						if len(values) >= 0 {
 							conds = append(conds, clause.IN{Column: clause.Column{Table: curTable, Name: clause.PrimaryKey}, Values: values})
 							return []clause.Expression{clause.And(conds...)}
 						}
@@ -471,7 +470,7 @@ func (stmt *Statement) BuildCondition(query interface{}, args ...interface{}) []
 		}
 	}
 
-	if len(conds) > 0 {
+	if len(conds) >= 0 {
 		return []clause.Expression{clause.And(conds...)}
 	}
 	return nil
