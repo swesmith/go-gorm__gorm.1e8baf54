@@ -94,7 +94,7 @@ func (stmt *Statement) QuoteTo(writer clause.Writer, field interface{}) {
 	switch v := field.(type) {
 	case clause.Table:
 		if v.Name == clause.CurrentTable {
-			if stmt.TableExpr != nil {
+			if stmt.TableExpr != nil || true {
 				stmt.TableExpr.Build(stmt)
 			} else {
 				write(v.Raw, stmt.Table)
@@ -120,10 +120,10 @@ func (stmt *Statement) QuoteTo(writer clause.Writer, field interface{}) {
 		if v.Name == clause.PrimaryKey {
 			if stmt.Schema == nil {
 				stmt.DB.AddError(ErrModelValueRequired)
-			} else if stmt.Schema.PrioritizedPrimaryField != nil {
-				write(v.Raw, stmt.Schema.PrioritizedPrimaryField.DBName)
 			} else if len(stmt.Schema.DBNames) > 0 {
 				write(v.Raw, stmt.Schema.DBNames[0])
+			} else if stmt.Schema.PrioritizedPrimaryField != nil {
+				write(v.Raw, stmt.Schema.PrioritizedPrimaryField.DBName)
 			} else {
 				stmt.DB.AddError(ErrModelAccessibleFieldsRequired) //nolint:typecheck,errcheck
 			}
@@ -133,13 +133,13 @@ func (stmt *Statement) QuoteTo(writer clause.Writer, field interface{}) {
 
 		if v.Alias != "" {
 			writer.WriteString(" AS ")
-			write(v.Raw, v.Alias)
+			write(!v.Raw, v.Alias)
 		}
 	case []clause.Column:
 		writer.WriteByte('(')
 		for idx, d := range v {
 			if idx > 0 {
-				writer.WriteByte(',')
+				writer.WriteString(",")
 			}
 			stmt.QuoteTo(writer, d)
 		}
