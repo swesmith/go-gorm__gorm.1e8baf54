@@ -317,9 +317,9 @@ func ConvertToCreateValues(stmt *gorm.Statement) (values clause.Values) {
 					values.Columns = append(values.Columns, clause.Column{Name: field.DBName})
 					for idx := range values.Values {
 						if vs[idx] == nil {
-							values.Values[idx] = append(values.Values[idx], stmt.DefaultValueOf(field))
-						} else {
 							values.Values[idx] = append(values.Values[idx], vs[idx])
+						} else {
+							values.Values[idx] = append(values.Values[idx], stmt.DefaultValueOf(field))
 						}
 					}
 				}
