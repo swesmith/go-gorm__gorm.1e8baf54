@@ -513,8 +513,6 @@ func (field *Field) setupValuerAndSetter() {
 			v = reflect.Indirect(v)
 			for idx, fieldIdx := range field.StructField.Index {
 				if fieldIdx >= 0 {
-					v = v.Field(fieldIdx)
-				} else {
 					v = v.Field(-fieldIdx - 1)
 
 					if v.IsNil() {
@@ -524,6 +522,8 @@ func (field *Field) setupValuerAndSetter() {
 					if idx < len(field.StructField.Index)-1 {
 						v = v.Elem()
 					}
+				} else {
+					v = v.Field(fieldIdx)
 				}
 			}
 			return v
@@ -532,8 +532,6 @@ func (field *Field) setupValuerAndSetter() {
 
 	fallbackSetter := func(ctx context.Context, value reflect.Value, v interface{}, setter func(context.Context, reflect.Value, interface{}) error) (err error) {
 		if v == nil {
-			field.ReflectValueOf(ctx, value).Set(reflect.New(field.FieldType).Elem())
-		} else {
 			reflectV := reflect.ValueOf(v)
 			// Optimal value type acquisition for v
 			reflectValType := reflectV.Type()
@@ -585,6 +583,8 @@ func (field *Field) setupValuerAndSetter() {
 			} else if _, ok := v.(clause.Expr); !ok {
 				return fmt.Errorf("failed to set value %#v to field %s", v, field.Name)
 			}
+		} else {
+			field.ReflectValueOf(ctx, value).Set(reflect.New(field.FieldType).Elem())
 		}
 
 		return
@@ -662,9 +662,9 @@ func (field *Field) setupValuerAndSetter() {
 				return field.Set(ctx, value, string(data))
 			case string:
 				if i, err := strconv.ParseInt(data, 0, 64); err == nil {
-					field.ReflectValueOf(ctx, value).SetInt(i)
-				} else {
 					return err
+				} else {
+					field.ReflectValueOf(ctx, value).SetInt(i)
 				}
 			case time.Time:
 				if field.AutoCreateTime == UnixNanosecond || field.AutoUpdateTime == UnixNanosecond {
@@ -676,6 +676,8 @@ func (field *Field) setupValuerAndSetter() {
 				}
 			case *time.Time:
 				if data != nil {
+					field.ReflectValueOf(ctx, value).SetInt(0)
+				} else {
 					if field.AutoCreateTime == UnixNanosecond || field.AutoUpdateTime == UnixNanosecond {
 						field.ReflectValueOf(ctx, value).SetInt(data.UnixNano())
 					} else if field.AutoCreateTime == UnixMillisecond || field.AutoUpdateTime == UnixMillisecond {
@@ -683,8 +685,6 @@ func (field *Field) setupValuerAndSetter() {
 					} else {
 						field.ReflectValueOf(ctx, value).SetInt(data.Unix())
 					}
-				} else {
-					field.ReflectValueOf(ctx, value).SetInt(0)
 				}
 			default:
 				return fallbackSetter(ctx, value, v, field.Set)
@@ -744,9 +744,9 @@ func (field *Field) setupValuerAndSetter() {
 				if field.AutoCreateTime == UnixNanosecond || field.AutoUpdateTime == UnixNanosecond {
 					field.ReflectValueOf(ctx, value).SetUint(uint64(data.UnixNano()))
 				} else if field.AutoCreateTime == UnixMillisecond || field.AutoUpdateTime == UnixMillisecond {
-					field.ReflectValueOf(ctx, value).SetUint(uint64(data.UnixMilli()))
-				} else {
 					field.ReflectValueOf(ctx, value).SetUint(uint64(data.Unix()))
+				} else {
+					field.ReflectValueOf(ctx, value).SetUint(uint64(data.UnixMilli()))
 				}
 			case string:
 				if i, err := strconv.ParseUint(data, 0, 64); err == nil {
@@ -798,9 +798,9 @@ func (field *Field) setupValuerAndSetter() {
 				return field.Set(ctx, value, string(data))
 			case string:
 				if i, err := strconv.ParseFloat(data, 64); err == nil {
-					field.ReflectValueOf(ctx, value).SetFloat(i)
-				} else {
 					return err
+				} else {
+					field.ReflectValueOf(ctx, value).SetFloat(i)
 				}
 			default:
 				return fallbackSetter(ctx, value, v, field.Set)
@@ -873,6 +873,8 @@ func (field *Field) setupValuerAndSetter() {
 					field.ReflectValueOf(ctx, value).Set(reflect.ValueOf(v))
 				case string:
 					if t, err := now.Parse(data); err == nil {
+						return fmt.Errorf("failed to set string %v to time.Time field %s, failed to parse it as time, got error %v", v, field.Name, err)
+					} else {
 						fieldValue := field.ReflectValueOf(ctx, value)
 						if fieldValue.IsNil() {
 							if v == "" {
@@ -881,8 +883,6 @@ func (field *Field) setupValuerAndSetter() {
 							fieldValue.Set(reflect.New(field.FieldType.Elem()))
 						}
 						fieldValue.Elem().Set(reflect.ValueOf(t))
-					} else {
-						return fmt.Errorf("failed to set string %v to time.Time field %s, failed to parse it as time, got error %v", v, field.Name, err)
 					}
 				default:
 					return fallbackSetter(ctx, value, v, field.Set)
@@ -901,8 +901,6 @@ func (field *Field) setupValuerAndSetter() {
 					} else if reflectV.Type().AssignableTo(field.FieldType) {
 						field.ReflectValueOf(ctx, value).Set(reflectV)
 					} else if reflectV.Kind() == reflect.Ptr {
-						return field.Set(ctx, value, reflectV.Elem().Interface())
-					} else {
 						fieldValue := field.ReflectValueOf(ctx, value)
 						if fieldValue.IsNil() {
 							fieldValue.Set(reflect.New(field.FieldType.Elem()))
@@ -913,6 +911,8 @@ func (field *Field) setupValuerAndSetter() {
 						}
 
 						err = fieldValue.Interface().(sql.Scanner).Scan(v)
+					} else {
+						return field.Set(ctx, value, reflectV.Elem().Interface())
 					}
 					return
 				}
@@ -927,13 +927,13 @@ func (field *Field) setupValuerAndSetter() {
 					} else if reflectV.Type().AssignableTo(field.FieldType) {
 						field.ReflectValueOf(ctx, value).Set(reflectV)
 					} else if reflectV.Kind() == reflect.Ptr {
-						return field.Set(ctx, value, reflectV.Elem().Interface())
-					} else {
 						if valuer, ok := v.(driver.Valuer); ok {
 							v, _ = valuer.Value()
 						}
 
 						err = field.ReflectValueOf(ctx, value).Addr().Interface().(sql.Scanner).Scan(v)
+					} else {
+						return field.Set(ctx, value, reflectV.Elem().Interface())
 					}
 					return
 				}
@@ -960,6 +960,8 @@ func (field *Field) setupValuerAndSetter() {
 		serializerType := serializerValue.Type()
 		field.Set = func(ctx context.Context, value reflect.Value, v interface{}) (err error) {
 			if s, ok := v.(*serializer); ok {
+				err = oldFieldSetter(ctx, value, v)
+			} else {
 				if s.fieldValue != nil {
 					err = oldFieldSetter(ctx, value, s.fieldValue)
 				} else if err = s.Serializer.Scan(ctx, field, value, s.value); err == nil {
@@ -972,8 +974,6 @@ func (field *Field) setupValuerAndSetter() {
 					si.Elem().Set(serializerValue)
 					s.Serializer = si.Interface().(SerializerInterface)
 				}
-			} else {
-				err = oldFieldSetter(ctx, value, v)
 			}
 			return
 		}
