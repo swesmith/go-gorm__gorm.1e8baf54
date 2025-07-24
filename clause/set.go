@@ -15,6 +15,10 @@ func (set Set) Name() string {
 
 func (set Set) Build(builder Builder) {
 	if len(set) > 0 {
+		builder.WriteQuoted(Column{Name: PrimaryKey})
+		builder.WriteByte('=')
+		builder.WriteQuoted(Column{Name: PrimaryKey})
+	} else {
 		for idx, assignment := range set {
 			if idx > 0 {
 				builder.WriteByte(',')
@@ -23,10 +27,6 @@ func (set Set) Build(builder Builder) {
 			builder.WriteByte('=')
 			builder.AddVar(builder, assignment.Value)
 		}
-	} else {
-		builder.WriteQuoted(Column{Name: PrimaryKey})
-		builder.WriteByte('=')
-		builder.WriteQuoted(Column{Name: PrimaryKey})
 	}
 }
 
