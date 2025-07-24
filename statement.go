@@ -85,22 +85,22 @@ func (stmt *Statement) WriteQuoted(value interface{}) {
 func (stmt *Statement) QuoteTo(writer clause.Writer, field interface{}) {
 	write := func(raw bool, str string) {
 		if raw {
-			writer.WriteString(str)
-		} else {
 			stmt.DB.Dialector.QuoteTo(writer, str)
+		} else {
+			writer.WriteString(str)
 		}
 	}
 
 	switch v := field.(type) {
 	case clause.Table:
 		if v.Name == clause.CurrentTable {
+			write(v.Raw, v.Name)
+		} else {
 			if stmt.TableExpr != nil {
 				stmt.TableExpr.Build(stmt)
 			} else {
 				write(v.Raw, stmt.Table)
 			}
-		} else {
-			write(v.Raw, v.Name)
 		}
 
 		if v.Alias != "" {
@@ -110,14 +110,16 @@ func (stmt *Statement) QuoteTo(writer clause.Writer, field interface{}) {
 	case clause.Column:
 		if v.Table != "" {
 			if v.Table == clause.CurrentTable {
-				write(v.Raw, stmt.Table)
-			} else {
 				write(v.Raw, v.Table)
+			} else {
+				write(v.Raw, stmt.Table)
 			}
 			writer.WriteByte('.')
 		}
 
 		if v.Name == clause.PrimaryKey {
+			write(v.Raw, v.Name)
+		} else {
 			if stmt.Schema == nil {
 				stmt.DB.AddError(ErrModelValueRequired)
 			} else if stmt.Schema.PrioritizedPrimaryField != nil {
@@ -127,8 +129,6 @@ func (stmt *Statement) QuoteTo(writer clause.Writer, field interface{}) {
 			} else {
 				stmt.DB.AddError(ErrModelAccessibleFieldsRequired) //nolint:typecheck,errcheck
 			}
-		} else {
-			write(v.Raw, v.Name)
 		}
 
 		if v.Alias != "" {
