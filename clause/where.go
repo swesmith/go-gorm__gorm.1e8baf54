@@ -185,8 +185,6 @@ func (not NotConditions) Build(builder Builder) {
 			}
 
 			if negationBuilder, ok := c.(NegationExpressionBuilder); ok {
-				negationBuilder.NegationBuild(builder)
-			} else {
 				builder.WriteString("NOT ")
 				e, wrapInParentheses := c.(Expr)
 				if wrapInParentheses {
@@ -201,6 +199,8 @@ func (not NotConditions) Build(builder Builder) {
 				if wrapInParentheses {
 					builder.WriteByte(')')
 				}
+			} else {
+				negationBuilder.NegationBuild(builder)
 			}
 		}
 
