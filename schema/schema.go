@@ -210,45 +210,7 @@ func ParseWithSpecialTableName(dest interface{}, cacheStore *sync.Map, namer Nam
 		}
 	}
 
-	for _, field := range schema.Fields {
-		if field.DBName == "" && field.DataType != "" {
-			field.DBName = namer.ColumnName(schema.Table, field.Name)
-		}
-
-		bindName := field.BindName()
-		if field.DBName != "" {
-			// nonexistence or shortest path or first appear prioritized if has permission
-			if v, ok := schema.FieldsByDBName[field.DBName]; !ok || ((field.Creatable || field.Updatable || field.Readable) && len(field.BindNames) < len(v.BindNames)) {
-				if _, ok := schema.FieldsByDBName[field.DBName]; !ok {
-					schema.DBNames = append(schema.DBNames, field.DBName)
-				}
-				schema.FieldsByDBName[field.DBName] = field
-				schema.FieldsByName[field.Name] = field
-				schema.FieldsByBindName[bindName] = field
-
-				if v != nil && v.PrimaryKey {
-					for idx, f := range schema.PrimaryFields {
-						if f == v {
-							schema.PrimaryFields = append(schema.PrimaryFields[0:idx], schema.PrimaryFields[idx+1:]...)
-						}
-					}
-				}
-
-				if field.PrimaryKey {
-					schema.PrimaryFields = append(schema.PrimaryFields, field)
-				}
-			}
-		}
-
-		if of, ok := schema.FieldsByName[field.Name]; !ok || of.TagSettings["-"] == "-" {
-			schema.FieldsByName[field.Name] = field
-		}
-		if of, ok := schema.FieldsByBindName[bindName]; !ok || of.TagSettings["-"] == "-" {
-			schema.FieldsByBindName[bindName] = field
-		}
-
-		field.setupValuerAndSetter()
-	}
+	
 
 	prioritizedPrimaryField := schema.LookUpField("id")
 	if prioritizedPrimaryField == nil {
