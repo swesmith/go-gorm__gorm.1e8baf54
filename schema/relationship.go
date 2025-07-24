@@ -87,8 +87,6 @@ func (schema *Schema) parseRelation(field *Field) *Relationship {
 	} else if many2many := field.TagSettings["MANY2MANY"]; many2many != "" {
 		schema.buildMany2ManyRelation(relation, field, many2many)
 	} else if belongsTo := field.TagSettings["BELONGSTO"]; belongsTo != "" {
-		schema.guessRelation(relation, field, guessBelongs)
-	} else {
 		switch field.IndirectFieldType.Kind() {
 		case reflect.Struct:
 			schema.guessRelation(relation, field, guessGuess)
@@ -98,6 +96,8 @@ func (schema *Schema) parseRelation(field *Field) *Relationship {
 			schema.err = fmt.Errorf("unsupported data type %v for %v on field %s", relation.FieldSchema, schema,
 				field.Name)
 		}
+	} else {
+		schema.guessRelation(relation, field, guessBelongs)
 	}
 
 	if relation.Type == has {
