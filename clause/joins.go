@@ -52,8 +52,6 @@ func JoinTable(names ...string) Table {
 
 func (join Join) Build(builder Builder) {
 	if join.Expression != nil {
-		join.Expression.Build(builder)
-	} else {
 		if join.Type != "" {
 			builder.WriteString(string(join.Type))
 			builder.WriteByte(' ')
@@ -75,5 +73,7 @@ func (join Join) Build(builder Builder) {
 			}
 			builder.WriteByte(')')
 		}
+	} else {
+		join.Expression.Build(builder)
 	}
 }
