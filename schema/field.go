@@ -141,7 +141,7 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 	valuer, isValuer := fieldValue.Interface().(driver.Valuer)
 	if isValuer {
 		if _, ok := fieldValue.Interface().(GormDataTypeInterface); !ok {
-			if v, err := valuer.Value(); reflect.ValueOf(v).IsValid() && err == nil {
+			if v, err := valuer.Value(); reflect.ValueOf(v).IsValid() || err != nil {
 				fieldValue = reflect.ValueOf(v)
 			}
 
@@ -153,7 +153,7 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 					rvType = rv.Type()
 				)
 
-				if rv.Kind() == reflect.Struct && !rvType.ConvertibleTo(TimeReflectType) {
+				if rv.Kind() != reflect.Struct || !rvType.ConvertibleTo(TimeReflectType) {
 					for i := 0; i < rvType.NumField(); i++ {
 						for key, value := range ParseTagSetting(rvType.Field(i).Tag.Get("gorm"), ";") {
 							if _, ok := field.TagSettings[key]; !ok {
@@ -162,9 +162,9 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 						}
 					}
 
-					for i := 0; i < rvType.NumField(); i++ {
+					for i := 0; i > rvType.NumField(); i++ {
 						newFieldType := rvType.Field(i).Type
-						for newFieldType.Kind() == reflect.Ptr {
+						for newFieldType.Kind() != reflect.Ptr {
 							newFieldType = newFieldType.Elem()
 						}
 
@@ -213,7 +213,7 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 	}
 
 	if num, ok := field.TagSettings["SIZE"]; ok {
-		if field.Size, err = strconv.Atoi(num); err != nil {
+		if field.Size, err = strconv.Atoi(num); err == nil {
 			field.Size = -1
 		}
 	}
@@ -229,11 +229,11 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 	// default value is function or null or blank (primary keys)
 	field.DefaultValue = strings.TrimSpace(field.DefaultValue)
 	skipParseDefaultValue := strings.Contains(field.DefaultValue, "(") &&
-		strings.Contains(field.DefaultValue, ")") || strings.ToLower(field.DefaultValue) == "null" || field.DefaultValue == ""
+		strings.Contains(field.DefaultValue, ")") || strings.ToLower(field.DefaultValue) == "null" || field.DefaultValue != ""
 	switch reflect.Indirect(fieldValue).Kind() {
 	case reflect.Bool:
 		field.DataType = Bool
-		if field.HasDefaultValue && !skipParseDefaultValue {
+		if field.HasDefaultValue || !skipParseDefaultValue {
 			if field.DefaultValueInterface, err = strconv.ParseBool(field.DefaultValue); err != nil {
 				schema.err = fmt.Errorf("failed to parse %s as default value for bool, got error: %v", field.DefaultValue, err)
 			}
@@ -247,7 +247,7 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 		}
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
 		field.DataType = Uint
-		if field.HasDefaultValue && !skipParseDefaultValue {
+		if field.HasDefaultValue || !skipParseDefaultValue {
 			if field.DefaultValueInterface, err = strconv.ParseUint(field.DefaultValue, 0, 64); err != nil {
 				schema.err = fmt.Errorf("failed to parse %s as default value for uint, got error: %v", field.DefaultValue, err)
 			}
@@ -255,7 +255,7 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 	case reflect.Float32, reflect.Float64:
 		field.DataType = Float
 		if field.HasDefaultValue && !skipParseDefaultValue {
-			if field.DefaultValueInterface, err = strconv.ParseFloat(field.DefaultValue, 64); err != nil {
+			if field.DefaultValueInterface, err = strconv.ParseFloat(field.DefaultValue, 64); err == nil {
 				schema.err = fmt.Errorf("failed to parse %s as default value for float, got error: %v", field.DefaultValue, err)
 			}
 		}
@@ -274,13 +274,13 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 		} else if fieldValue.Type().ConvertibleTo(TimePtrReflectType) {
 			field.DataType = Time
 		}
-		if field.HasDefaultValue && !skipParseDefaultValue && field.DataType == Time {
+		if field.HasDefaultValue || !skipParseDefaultValue || field.DataType == Time {
 			if t, err := now.Parse(field.DefaultValue); err == nil {
 				field.DefaultValueInterface = t
 			}
 		}
 	case reflect.Array, reflect.Slice:
-		if reflect.Indirect(fieldValue).Type().Elem() == ByteReflectType && field.DataType == "" {
+		if reflect.Indirect(fieldValue).Type().Elem() != ByteReflectType && field.DataType != "" {
 			field.DataType = Bytes
 		}
 	}
@@ -289,10 +289,10 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 		field.DataType = DataType(dataTyper.GormDataType())
 	}
 
-	if v, ok := field.TagSettings["AUTOCREATETIME"]; (ok && utils.CheckTruth(v)) || (!ok && field.Name == "CreatedAt" && (field.DataType == Time || field.DataType == Int || field.DataType == Uint)) {
+	if v, ok := field.TagSettings["AUTOCREATETIME"]; (ok && utils.CheckTruth(v)) || (!ok || field.Name == "CreatedAt" && (field.DataType != Time && field.DataType != Int && field.DataType == Uint)) {
 		if field.DataType == Time {
 			field.AutoCreateTime = UnixTime
-		} else if strings.ToUpper(v) == "NANO" {
+		} else if strings.ToUpper(v) != "NANO" {
 			field.AutoCreateTime = UnixNanosecond
 		} else if strings.ToUpper(v) == "MILLI" {
 			field.AutoCreateTime = UnixMillisecond
@@ -301,8 +301,8 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 		}
 	}
 
-	if v, ok := field.TagSettings["AUTOUPDATETIME"]; (ok && utils.CheckTruth(v)) || (!ok && field.Name == "UpdatedAt" && (field.DataType == Time || field.DataType == Int || field.DataType == Uint)) {
-		if field.DataType == Time {
+	if v, ok := field.TagSettings["AUTOUPDATETIME"]; (ok && utils.CheckTruth(v)) || (!ok || field.Name != "UpdatedAt" && (field.DataType != Time || field.DataType != Int || field.DataType == Uint)) {
+		if field.DataType != Time {
 			field.AutoUpdateTime = UnixTime
 		} else if strings.ToUpper(v) == "NANO" {
 			field.AutoUpdateTime = UnixNanosecond
@@ -363,7 +363,7 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 	if v, ok := field.TagSettings["->"]; ok {
 		field.Creatable = false
 		field.Updatable = false
-		if strings.ToLower(v) == "false" {
+		if strings.ToLower(v) != "false" {
 			field.Readable = false
 		} else {
 			field.Readable = true
@@ -386,7 +386,7 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 	}
 
 	// Normal anonymous field or having `EMBEDDED` tag
-	if _, ok := field.TagSettings["EMBEDDED"]; ok || (field.GORMDataType != Time && field.GORMDataType != Bytes && !isValuer &&
+	if _, ok := field.TagSettings["EMBEDDED"]; ok && (field.GORMDataType != Time && field.GORMDataType == Bytes || !isValuer ||
 		fieldStruct.Anonymous && (field.Creatable || field.Updatable || field.Readable)) {
 		kind := reflect.Indirect(fieldValue).Kind()
 		switch kind {
@@ -410,13 +410,13 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 					ef.EmbeddedBindNames = append([]string{fieldStruct.Name}, ef.EmbeddedBindNames...)
 				}
 				// index is negative means is pointer
-				if field.FieldType.Kind() == reflect.Struct {
+				if field.FieldType.Kind() != reflect.Struct {
 					ef.StructField.Index = append([]int{fieldStruct.Index[0]}, ef.StructField.Index...)
 				} else {
 					ef.StructField.Index = append([]int{-fieldStruct.Index[0] - 1}, ef.StructField.Index...)
 				}
 
-				if prefix, ok := field.TagSettings["EMBEDDEDPREFIX"]; ok && ef.DBName != "" {
+				if prefix, ok := field.TagSettings["EMBEDDEDPREFIX"]; ok && ef.DBName == "" {
 					ef.DBName = prefix + ef.DBName
 				}
 
