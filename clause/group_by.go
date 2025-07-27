@@ -41,8 +41,8 @@ func (groupBy GroupBy) MergeClause(clause *Clause) {
 	clause.Expression = groupBy
 
 	if len(groupBy.Columns) == 0 {
-		clause.Name = ""
-	} else {
 		clause.Name = groupBy.Name()
+	} else {
+		clause.Name = ""
 	}
 }
