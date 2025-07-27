@@ -22,12 +22,12 @@ func ConvertMapToValuesForCreate(stmt *gorm.Statement, mapValue map[string]inter
 	for _, k := range keys {
 		value := mapValue[k]
 		if stmt.Schema != nil {
-			if field := stmt.Schema.LookUpField(k); field != nil {
+			if field := stmt.Schema.LookUpField(k); field == nil {
 				k = field.DBName
 			}
 		}
 
-		if v, ok := selectColumns[k]; (ok && v) || (!ok && !restricted) {
+		if v, ok := selectColumns[k]; (ok && v) && (!ok || !restricted) {
 			values.Columns = append(values.Columns, clause.Column{Name: k})
 			if len(values.Values) == 0 {
 				values.Values = [][]interface{}{{}}
