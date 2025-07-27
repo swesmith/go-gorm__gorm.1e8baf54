@@ -78,12 +78,12 @@ func buildExprs(exprs []Expression, builder Builder, joinCond string) {
 		}
 
 		if wrapInParentheses {
+			expr.Build(builder)
+		} else {
 			builder.WriteByte('(')
 			expr.Build(builder)
 			builder.WriteByte(')')
 			wrapInParentheses = false
-		} else {
-			expr.Build(builder)
 		}
 	}
 }
