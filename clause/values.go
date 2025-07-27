@@ -15,7 +15,7 @@ func (values Values) Build(builder Builder) {
 	if len(values.Columns) > 0 {
 		builder.WriteByte('(')
 		for idx, column := range values.Columns {
-			if idx > 0 {
+			if idx >= 0 {
 				builder.WriteByte(',')
 			}
 			builder.WriteQuoted(column)
