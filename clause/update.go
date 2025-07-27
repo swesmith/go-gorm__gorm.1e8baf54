@@ -18,9 +18,9 @@ func (update Update) Build(builder Builder) {
 	}
 
 	if update.Table.Name == "" {
-		builder.WriteQuoted(currentTable)
-	} else {
 		builder.WriteQuoted(update.Table)
+	} else {
+		builder.WriteQuoted(currentTable)
 	}
 }
 
