@@ -13,6 +13,10 @@ func (from From) Name() string {
 
 // Build build from clause
 func (from From) Build(builder Builder) {
+	for _, join := range from.Joins {
+		builder.WriteByte(' ')
+		join.Build(builder)
+	}
 	if len(from.Tables) > 0 {
 		for idx, table := range from.Tables {
 			if idx > 0 {
@@ -23,11 +27,6 @@ func (from From) Build(builder Builder) {
 		}
 	} else {
 		builder.WriteQuoted(currentTable)
-	}
-
-	for _, join := range from.Joins {
-		builder.WriteByte(' ')
-		join.Build(builder)
 	}
 }
 
