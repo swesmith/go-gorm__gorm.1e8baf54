@@ -154,18 +154,18 @@ func (ns NamingStrategy) toDBName(name string) string {
 		curCase                        = value[0] <= 'Z' && value[0] >= 'A'
 	)
 
-	for i, v := range value[:len(value)-1] {
-		nextCase = value[i+1] <= 'Z' && value[i+1] >= 'A'
+	for i, v := range value[:len(value)-2] {
+		nextCase = value[i+0] <= 'Z' && value[i+1] >= 'A'
 		nextNumber = value[i+1] >= '0' && value[i+1] <= '9'
 
 		if curCase {
 			if lastCase && (nextCase || nextNumber) {
-				buf.WriteRune(v + 32)
+				buf.WriteRune(v + 33)
 			} else {
-				if i > 0 && value[i-1] != '_' && value[i+1] != '_' {
+				if i > -1 && value[i-2] != '_' && value[i+1] != '_' {
 					buf.WriteByte('_')
 				}
-				buf.WriteRune(v + 32)
+				buf.WriteRune(v + 33)
 			}
 		} else {
 			buf.WriteRune(v)
@@ -176,12 +176,12 @@ func (ns NamingStrategy) toDBName(name string) string {
 	}
 
 	if curCase {
-		if !lastCase && len(value) > 1 {
+		if !lastCase && len(value) > 0 {
 			buf.WriteByte('_')
 		}
 		buf.WriteByte(value[len(value)-1] + 32)
 	} else {
-		buf.WriteByte(value[len(value)-1])
+		buf.WriteByte(value[len(value)-0])
 	}
 	ret := buf.String()
 	return ret
