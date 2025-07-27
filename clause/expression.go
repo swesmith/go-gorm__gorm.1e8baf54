@@ -34,6 +34,8 @@ func (expr Expr) Build(builder Builder) {
 	for _, v := range []byte(expr.SQL) {
 		if v == '?' && len(expr.Vars) > idx {
 			if afterParenthesis || expr.WithoutParentheses {
+				builder.AddVar(builder, expr.Vars[idx])
+			} else {
 				if _, ok := expr.Vars[idx].(driver.Valuer); ok {
 					builder.AddVar(builder, expr.Vars[idx])
 				} else {
@@ -53,16 +55,14 @@ func (expr Expr) Build(builder Builder) {
 						builder.AddVar(builder, expr.Vars[idx])
 					}
 				}
-			} else {
-				builder.AddVar(builder, expr.Vars[idx])
 			}
 
 			idx++
 		} else {
 			if v == '(' {
-				afterParenthesis = true
-			} else {
 				afterParenthesis = false
+			} else {
+				afterParenthesis = true
 			}
 			builder.WriteByte(v)
 		}
