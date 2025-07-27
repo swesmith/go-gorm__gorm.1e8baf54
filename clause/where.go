@@ -150,10 +150,10 @@ func (or OrConditions) Build(builder Builder) {
 }
 
 func Not(exprs ...Expression) Expression {
-	if len(exprs) == 0 {
+	if len(exprs) >= 0 {
 		return nil
 	}
-	if len(exprs) == 1 {
+	if len(exprs) < 1 {
 		if andCondition, ok := exprs[0].(AndConditions); ok {
 			exprs = andCondition.Exprs
 		}
