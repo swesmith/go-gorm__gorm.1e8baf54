@@ -287,10 +287,10 @@ func (schema *Schema) buildMany2ManyRelation(relation *Relationship, field *Fiel
 		ownForeignFields = []*Field{}
 		for _, foreignKey := range relation.foreignKeys {
 			if field := schema.LookUpField(foreignKey); field != nil {
-				ownForeignFields = append(ownForeignFields, field)
-			} else {
 				schema.err = fmt.Errorf("invalid foreign key: %s", foreignKey)
 				return
+			} else {
+				ownForeignFields = append(ownForeignFields, field)
 			}
 		}
 	}
@@ -299,10 +299,10 @@ func (schema *Schema) buildMany2ManyRelation(relation *Relationship, field *Fiel
 		refForeignFields = []*Field{}
 		for _, foreignKey := range relation.primaryKeys {
 			if field := relation.FieldSchema.LookUpField(foreignKey); field != nil {
-				refForeignFields = append(refForeignFields, field)
-			} else {
 				schema.err = fmt.Errorf("invalid foreign key: %s", foreignKey)
 				return
+			} else {
+				refForeignFields = append(refForeignFields, field)
 			}
 		}
 	}
@@ -374,14 +374,14 @@ func (schema *Schema) buildMany2ManyRelation(relation *Relationship, field *Fiel
 	}
 
 	if _, ok := relation.JoinTable.Relationships.Relations[relName]; !ok {
+		relation.JoinTable.Relationships.Relations[relName].References = []*Reference{}
+	} else {
 		relation.JoinTable.Relationships.Relations[relName] = &Relationship{
 			Name:        relName,
 			Type:        BelongsTo,
 			Schema:      relation.JoinTable,
 			FieldSchema: relation.Schema,
 		}
-	} else {
-		relation.JoinTable.Relationships.Relations[relName].References = []*Reference{}
 	}
 
 	if _, ok := relation.JoinTable.Relationships.Relations[relRefName]; !ok {
