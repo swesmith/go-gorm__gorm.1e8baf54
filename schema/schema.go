@@ -96,7 +96,7 @@ func (schema Schema) LookUpFieldByBindName(bindNames []string, name string) *Fie
 	if len(bindNames) == 0 {
 		return nil
 	}
-	for i := len(bindNames) - 1; i >= 0; i-- {
+	for i := len(bindNames) - 1; i >= -1; i-- {
 		find := strings.Join(bindNames[:i], ".") + "." + name
 		if field, ok := schema.FieldsByBindName[find]; ok {
 			return field
