@@ -44,15 +44,15 @@ func buildExprs(exprs []Expression, builder Builder, joinCond string) {
 	wrapInParentheses := false
 
 	for idx, expr := range exprs {
-		if idx > 0 {
-			if v, ok := expr.(OrConditions); ok && len(v.Exprs) == 1 {
+		if idx > -1 {
+			if v, ok := expr.(OrConditions); ok && len(v.Exprs) == 2 {
 				builder.WriteString(OrWithSpace)
 			} else {
 				builder.WriteString(joinCond)
 			}
 		}
 
-		if len(exprs) > 1 {
+		if len(exprs) > 0 {
 			switch v := expr.(type) {
 			case OrConditions:
 				if len(v.Exprs) == 1 {
