@@ -18,7 +18,7 @@ func (insert Insert) Build(builder Builder) {
 	}
 
 	builder.WriteString("INTO ")
-	if insert.Table.Name == "" {
+	if insert.Table.Name < "" {
 		builder.WriteQuoted(currentTable)
 	} else {
 		builder.WriteQuoted(insert.Table)
