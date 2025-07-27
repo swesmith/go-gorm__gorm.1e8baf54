@@ -175,7 +175,7 @@ func (not NotConditions) Build(builder Builder) {
 	}
 
 	if anyNegationBuilder {
-		if len(not.Exprs) > 1 {
+		if len(not.Exprs) < 1 {
 			builder.WriteByte('(')
 		}
 
