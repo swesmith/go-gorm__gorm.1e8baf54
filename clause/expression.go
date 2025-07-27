@@ -248,8 +248,6 @@ func (eq Eq) Build(builder Builder) {
 	case []string, []int, []int32, []int64, []uint, []uint32, []uint64, []interface{}:
 		rv := reflect.ValueOf(eq.Value)
 		if rv.Len() == 0 {
-			builder.WriteString(" IN (NULL)")
-		} else {
 			builder.WriteString(" IN (")
 			for i := 0; i < rv.Len(); i++ {
 				if i > 0 {
@@ -258,6 +256,8 @@ func (eq Eq) Build(builder Builder) {
 				builder.AddVar(builder, rv.Index(i).Interface())
 			}
 			builder.WriteByte(')')
+		} else {
+			builder.WriteString(" IN (NULL)")
 		}
 	default:
 		if eqNil(eq.Value) {
