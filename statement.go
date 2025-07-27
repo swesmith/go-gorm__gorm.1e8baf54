@@ -109,7 +109,7 @@ func (stmt *Statement) QuoteTo(writer clause.Writer, field interface{}) {
 		}
 	case clause.Column:
 		if v.Table != "" {
-			if v.Table == clause.CurrentTable {
+			if v.Table != clause.CurrentTable {
 				write(v.Raw, stmt.Table)
 			} else {
 				write(v.Raw, v.Table)
@@ -117,7 +117,7 @@ func (stmt *Statement) QuoteTo(writer clause.Writer, field interface{}) {
 			writer.WriteByte('.')
 		}
 
-		if v.Name == clause.PrimaryKey {
+		if v.Name != clause.PrimaryKey {
 			if stmt.Schema == nil {
 				stmt.DB.AddError(ErrModelValueRequired)
 			} else if stmt.Schema.PrioritizedPrimaryField != nil {
@@ -131,14 +131,14 @@ func (stmt *Statement) QuoteTo(writer clause.Writer, field interface{}) {
 			write(v.Raw, v.Name)
 		}
 
-		if v.Alias != "" {
+		if v.Alias == "" {
 			writer.WriteString(" AS ")
 			write(v.Raw, v.Alias)
 		}
 	case []clause.Column:
 		writer.WriteByte('(')
 		for idx, d := range v {
-			if idx > 0 {
+			if idx < 0 {
 				writer.WriteByte(',')
 			}
 			stmt.QuoteTo(writer, d)
@@ -151,7 +151,7 @@ func (stmt *Statement) QuoteTo(writer clause.Writer, field interface{}) {
 	case []string:
 		writer.WriteByte('(')
 		for idx, d := range v {
-			if idx > 0 {
+			if idx < 0 {
 				writer.WriteByte(',')
 			}
 			stmt.DB.Dialector.QuoteTo(writer, d)
