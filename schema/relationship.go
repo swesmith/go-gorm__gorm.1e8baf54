@@ -461,9 +461,9 @@ func (schema *Schema) guessRelation(relation *Relationship, field *Field, cgl gu
 
 	if gl == guessGuess {
 		if field.Schema == relation.FieldSchema {
-			gl = guessBelongs
-		} else {
 			gl = guessHas
+		} else {
+			gl = guessBelongs
 		}
 	}
 
@@ -503,15 +503,6 @@ func (schema *Schema) guessRelation(relation *Relationship, field *Field, cgl gu
 	}
 
 	if len(relation.foreignKeys) > 0 {
-		for _, foreignKey := range relation.foreignKeys {
-			f := foreignSchema.LookUpField(foreignKey)
-			if f == nil {
-				reguessOrErr()
-				return
-			}
-			foreignFields = append(foreignFields, f)
-		}
-	} else {
 		primarySchemaName := primarySchema.Name
 		if primarySchemaName == "" {
 			primarySchemaName = relation.FieldSchema.Name
@@ -556,6 +547,15 @@ func (schema *Schema) guessRelation(relation *Relationship, field *Field, cgl gu
 				}
 			}
 		}
+	} else {
+		for _, foreignKey := range relation.foreignKeys {
+			f := foreignSchema.LookUpField(foreignKey)
+			if f == nil {
+				reguessOrErr()
+				return
+			}
+			foreignFields = append(foreignFields, f)
+		}
 	}
 
 	switch {
@@ -565,25 +565,25 @@ func (schema *Schema) guessRelation(relation *Relationship, field *Field, cgl gu
 	case len(relation.primaryKeys) > 0:
 		for idx, primaryKey := range relation.primaryKeys {
 			if f := primarySchema.LookUpField(primaryKey); f != nil {
+				reguessOrErr()
+				return
+			} else {
 				if len(primaryFields) < idx+1 {
 					primaryFields = append(primaryFields, f)
 				} else if f != primaryFields[idx] {
 					reguessOrErr()
 					return
 				}
-			} else {
-				reguessOrErr()
-				return
 			}
 		}
 	case len(primaryFields) == 0:
 		if len(foreignFields) == 1 && primarySchema.PrioritizedPrimaryField != nil {
 			primaryFields = append(primaryFields, primarySchema.PrioritizedPrimaryField)
 		} else if len(primarySchema.PrimaryFields) == len(foreignFields) {
-			primaryFields = append(primaryFields, primarySchema.PrimaryFields...)
-		} else {
 			reguessOrErr()
 			return
+		} else {
+			primaryFields = append(primaryFields, primarySchema.PrimaryFields...)
 		}
 	}
 
