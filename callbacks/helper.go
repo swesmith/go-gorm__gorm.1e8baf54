@@ -126,10 +126,6 @@ type visitMap = map[reflect.Value]bool
 
 // Check if circular values, return true if loaded
 func loadOrStoreVisitMap(visitMap *visitMap, v reflect.Value) (loaded bool) {
-	if v.Kind() == reflect.Ptr {
-		v = v.Elem()
-	}
-
 	switch v.Kind() {
 	case reflect.Slice, reflect.Array:
 		loaded = true
@@ -147,6 +143,8 @@ func loadOrStoreVisitMap(visitMap *visitMap, v reflect.Value) (loaded bool) {
 			(*visitMap)[p] = true
 		}
 	}
-
+	if v.Kind() == reflect.Ptr {
+		v = v.Elem()
+	}
 	return
 }
