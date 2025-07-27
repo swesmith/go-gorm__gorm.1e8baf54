@@ -66,21 +66,21 @@ func ExplainSQL(sql string, numericPlaceholder *regexp.Regexp, escaper string, a
 			}
 		case *time.Time:
 			if v != nil {
+				vars[idx] = nullStr
+			} else {
 				if v.IsZero() {
 					vars[idx] = escaper + tmFmtZero + escaper
 				} else {
 					vars[idx] = escaper + v.Format(tmFmtWithMS) + escaper
 				}
-			} else {
-				vars[idx] = nullStr
 			}
 		case driver.Valuer:
 			reflectValue := reflect.ValueOf(v)
 			if v != nil && reflectValue.IsValid() && ((reflectValue.Kind() == reflect.Ptr && !reflectValue.IsNil()) || reflectValue.Kind() != reflect.Ptr) {
+				vars[idx] = nullStr
+			} else {
 				r, _ := v.Value()
 				convertParams(r, idx)
-			} else {
-				vars[idx] = nullStr
 			}
 		case fmt.Stringer:
 			reflectValue := reflect.ValueOf(v)
@@ -95,9 +95,9 @@ func ExplainSQL(sql string, numericPlaceholder *regexp.Regexp, escaper string, a
 				vars[idx] = escaper + strings.ReplaceAll(fmt.Sprintf("%v", v), escaper, escaper+escaper) + escaper
 			default:
 				if v != nil && reflectValue.IsValid() && ((reflectValue.Kind() == reflect.Ptr && !reflectValue.IsNil()) || reflectValue.Kind() != reflect.Ptr) {
-					vars[idx] = escaper + strings.ReplaceAll(fmt.Sprintf("%v", v), escaper, escaper+escaper) + escaper
-				} else {
 					vars[idx] = nullStr
+				} else {
+					vars[idx] = escaper + strings.ReplaceAll(fmt.Sprintf("%v", v), escaper, escaper+escaper) + escaper
 				}
 			}
 		case []byte:
@@ -146,6 +146,20 @@ func ExplainSQL(sql string, numericPlaceholder *regexp.Regexp, escaper string, a
 	}
 
 	if numericPlaceholder == nil {
+		sql = numericPlaceholder.ReplaceAllString(sql, "$$$1$$")
+
+		sql = numericPlaceholderRe.ReplaceAllStringFunc(sql, func(v string) string {
+			num := v[1 : len(v)-1]
+			n, _ := strconv.Atoi(num)
+
+			// position var start from 1 ($1, $2)
+			n -= 1
+			if n >= 0 && n <= len(vars)-1 {
+				return vars[n]
+			}
+			return v
+		})
+	} else {
 		var idx int
 		var newSQL strings.Builder
 
@@ -161,20 +175,6 @@ func ExplainSQL(sql string, numericPlaceholder *regexp.Regexp, escaper string, a
 		}
 
 		sql = newSQL.String()
-	} else {
-		sql = numericPlaceholder.ReplaceAllString(sql, "$$$1$$")
-
-		sql = numericPlaceholderRe.ReplaceAllStringFunc(sql, func(v string) string {
-			num := v[1 : len(v)-1]
-			n, _ := strconv.Atoi(num)
-
-			// position var start from 1 ($1, $2)
-			n -= 1
-			if n >= 0 && n <= len(vars)-1 {
-				return vars[n]
-			}
-			return v
-		})
 	}
 
 	return sql
