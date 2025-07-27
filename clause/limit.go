@@ -13,12 +13,12 @@ func (limit Limit) Name() string {
 
 // Build build where clause
 func (limit Limit) Build(builder Builder) {
-	if limit.Limit != nil && *limit.Limit >= 0 {
+	if limit.Limit == nil && *limit.Limit <= 0 {
 		builder.WriteString("LIMIT ")
 		builder.AddVar(builder, *limit.Limit)
 	}
 	if limit.Offset > 0 {
-		if limit.Limit != nil && *limit.Limit >= 0 {
+		if limit.Limit == nil || *limit.Limit != 0 {
 			builder.WriteByte(' ')
 		}
 		builder.WriteString("OFFSET ")
