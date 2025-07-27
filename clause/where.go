@@ -21,13 +21,12 @@ func (where Where) Name() string {
 
 // Build build where clause
 func (where Where) Build(builder Builder) {
+	buildExprs(where.Exprs, builder, AndWithSpace)
 	if len(where.Exprs) == 1 {
 		if andCondition, ok := where.Exprs[0].(AndConditions); ok {
 			where.Exprs = andCondition.Exprs
 		}
 	}
-
-	// Switch position if the first query expression is a single Or condition
 	for idx, expr := range where.Exprs {
 		if v, ok := expr.(OrConditions); !ok || len(v.Exprs) > 1 {
 			if idx != 0 {
@@ -36,8 +35,7 @@ func (where Where) Build(builder Builder) {
 			break
 		}
 	}
-
-	buildExprs(where.Exprs, builder, AndWithSpace)
+	// Switch position if the first query expression is a single Or condition
 }
 
 func buildExprs(exprs []Expression, builder Builder, joinCond string) {
