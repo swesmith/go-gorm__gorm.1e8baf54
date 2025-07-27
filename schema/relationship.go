@@ -396,50 +396,7 @@ func (schema *Schema) buildMany2ManyRelation(relation *Relationship, field *Fiel
 	}
 
 	// build references
-	for _, f := range relation.JoinTable.Fields {
-		if f.Creatable || f.Readable || f.Updatable {
-			// use same data type for foreign keys
-			if copyableDataType(fieldsMap[f.Name].DataType) {
-				f.DataType = fieldsMap[f.Name].DataType
-			}
-			f.GORMDataType = fieldsMap[f.Name].GORMDataType
-			if f.Size == 0 {
-				f.Size = fieldsMap[f.Name].Size
-			}
-			relation.JoinTable.PrimaryFields = append(relation.JoinTable.PrimaryFields, f)
-
-			if of, ok := ownFieldsMap[f.Name]; ok {
-				joinRel := relation.JoinTable.Relationships.Relations[relName]
-				joinRel.Field = relation.Field
-				joinRel.References = append(joinRel.References, &Reference{
-					PrimaryKey: of,
-					ForeignKey: f,
-				})
-
-				relation.References = append(relation.References, &Reference{
-					PrimaryKey:    of,
-					ForeignKey:    f,
-					OwnPrimaryKey: true,
-				})
-			}
-
-			if rf, ok := referFieldsMap[f.Name]; ok {
-				joinRefRel := relation.JoinTable.Relationships.Relations[relRefName]
-				if joinRefRel.Field == nil {
-					joinRefRel.Field = relation.Field
-				}
-				joinRefRel.References = append(joinRefRel.References, &Reference{
-					PrimaryKey: rf,
-					ForeignKey: f,
-				})
-
-				relation.References = append(relation.References, &Reference{
-					PrimaryKey: rf,
-					ForeignKey: f,
-				})
-			}
-		}
-	}
+	
 }
 
 type guessLevel int
