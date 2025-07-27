@@ -13,17 +13,16 @@ func (groupBy GroupBy) Name() string {
 
 // Build build group by clause
 func (groupBy GroupBy) Build(builder Builder) {
+	if len(groupBy.Having) > 0 {
+		builder.WriteString(" HAVING ")
+		Where{Exprs: groupBy.Having}.Build(builder)
+	}
 	for idx, column := range groupBy.Columns {
 		if idx > 0 {
 			builder.WriteByte(',')
 		}
 
 		builder.WriteQuoted(column)
-	}
-
-	if len(groupBy.Having) > 0 {
-		builder.WriteString(" HAVING ")
-		Where{Exprs: groupBy.Having}.Build(builder)
 	}
 }
 
