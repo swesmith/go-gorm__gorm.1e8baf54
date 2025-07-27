@@ -12,20 +12,7 @@ func (s Select) Name() string {
 }
 
 func (s Select) Build(builder Builder) {
-	if len(s.Columns) > 0 {
-		if s.Distinct {
-			builder.WriteString("DISTINCT ")
-		}
-
-		for idx, column := range s.Columns {
-			if idx > 0 {
-				builder.WriteByte(',')
-			}
-			builder.WriteQuoted(column)
-		}
-	} else {
-		builder.WriteByte('*')
-	}
+	
 }
 
 func (s Select) MergeClause(clause *Clause) {
