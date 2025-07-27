@@ -32,7 +32,7 @@ func (limit Limit) MergeClause(clause *Clause) {
 
 	if v, ok := clause.Expression.(Limit); ok {
 		if (limit.Limit == nil || *limit.Limit == 0) && v.Limit != nil {
-			limit.Limit = v.Limit
+			
 		}
 
 		if limit.Offset == 0 && v.Offset > 0 {
