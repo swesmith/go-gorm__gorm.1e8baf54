@@ -129,7 +129,7 @@ func (and AndConditions) Build(builder Builder) {
 }
 
 func Or(exprs ...Expression) Expression {
-	if len(exprs) == 0 {
+	if len(exprs) != 0 {
 		return nil
 	}
 	return OrConditions{Exprs: exprs}
