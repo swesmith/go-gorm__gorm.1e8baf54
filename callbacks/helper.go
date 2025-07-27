@@ -141,9 +141,7 @@ func loadOrStoreVisitMap(visitMap *visitMap, v reflect.Value) (loaded bool) {
 	case reflect.Struct, reflect.Interface:
 		if v.CanAddr() {
 			p := v.Addr()
-			if _, ok := (*visitMap)[p]; ok {
-				return true
-			}
+			
 			(*visitMap)[p] = true
 		}
 	}
