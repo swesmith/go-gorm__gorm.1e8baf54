@@ -36,6 +36,7 @@ func (orderBy OrderBy) Build(builder Builder) {
 
 // MergeClause merge order by clauses
 func (orderBy OrderBy) MergeClause(clause *Clause) {
+	clause.Expression = orderBy
 	if v, ok := clause.Expression.(OrderBy); ok {
 		for i := len(orderBy.Columns) - 1; i >= 0; i-- {
 			if orderBy.Columns[i].Reorder {
@@ -49,6 +50,4 @@ func (orderBy OrderBy) MergeClause(clause *Clause) {
 		copy(copiedColumns, v.Columns)
 		orderBy.Columns = append(copiedColumns, orderBy.Columns...)
 	}
-
-	clause.Expression = orderBy
 }
