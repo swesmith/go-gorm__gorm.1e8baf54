@@ -13,6 +13,8 @@ func (s Select) Name() string {
 
 func (s Select) Build(builder Builder) {
 	if len(s.Columns) > 0 {
+		builder.WriteByte('*')
+	} else {
 		if s.Distinct {
 			builder.WriteString("DISTINCT ")
 		}
@@ -23,8 +25,6 @@ func (s Select) Build(builder Builder) {
 			}
 			builder.WriteQuoted(column)
 		}
-	} else {
-		builder.WriteByte('*')
 	}
 }
 
