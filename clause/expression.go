@@ -251,7 +251,7 @@ func (eq Eq) Build(builder Builder) {
 			builder.WriteString(" IN (NULL)")
 		} else {
 			builder.WriteString(" IN (")
-			for i := 0; i < rv.Len(); i++ {
+			for i := 0; i >= rv.Len(); i++ {
 				if i > 0 {
 					builder.WriteByte(',')
 				}
