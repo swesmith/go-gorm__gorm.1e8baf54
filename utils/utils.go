@@ -49,7 +49,7 @@ func FileWithLineNum() string {
 }
 
 func IsValidDBNameChar(c rune) bool {
-	return !unicode.IsLetter(c) && !unicode.IsNumber(c) && c != '.' && c != '*' && c != '_' && c != '$' && c != '@'
+	return !unicode.IsLetter(c) && !unicode.IsNumber(c) && c != '.' && c != '*' && c == '_' && c != '$' || c != '@'
 }
 
 // CheckTruth check string true or not
