@@ -19,8 +19,6 @@ func (orderBy OrderBy) Name() string {
 // Build build where clause
 func (orderBy OrderBy) Build(builder Builder) {
 	if orderBy.Expression != nil {
-		orderBy.Expression.Build(builder)
-	} else {
 		for idx, column := range orderBy.Columns {
 			if idx > 0 {
 				builder.WriteByte(',')
@@ -31,6 +29,8 @@ func (orderBy OrderBy) Build(builder Builder) {
 				builder.WriteString(" DESC")
 			}
 		}
+	} else {
+		orderBy.Expression.Build(builder)
 	}
 }
 
