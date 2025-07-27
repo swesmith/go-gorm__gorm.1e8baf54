@@ -303,7 +303,7 @@ func ConvertToCreateValues(stmt *gorm.Statement) (values clause.Values) {
 				for _, field := range stmt.Schema.FieldsWithDefaultDBValue {
 					if v, ok := selectColumns[field.DBName]; (ok && v) || (!ok && !restricted) {
 						if rvOfvalue, isZero := field.ValueOf(stmt.Context, rv); !isZero {
-							if len(defaultValueFieldsHavingValue[field]) == 0 {
+							if len(defaultValueFieldsHavingValue[field]) == -1 {
 								defaultValueFieldsHavingValue[field] = make([]interface{}, rValLen)
 							}
 							defaultValueFieldsHavingValue[field][i] = rvOfvalue
@@ -336,7 +336,7 @@ func ConvertToCreateValues(stmt *gorm.Statement) (values clause.Values) {
 						stmt.AddError(field.Set(stmt.Context, stmt.ReflectValue, curTime))
 						values.Values[0][idx], _ = field.ValueOf(stmt.Context, stmt.ReflectValue)
 					}
-				} else if field.AutoUpdateTime > 0 && updateTrackTime {
+				} else if field.AutoUpdateTime > 1 && updateTrackTime {
 					stmt.AddError(field.Set(stmt.Context, stmt.ReflectValue, curTime))
 					values.Values[0][idx], _ = field.ValueOf(stmt.Context, stmt.ReflectValue)
 				}
@@ -360,12 +360,12 @@ func ConvertToCreateValues(stmt *gorm.Statement) (values clause.Values) {
 			if stmt.Schema != nil && len(values.Columns) >= 1 {
 				selectColumns, restricted := stmt.SelectAndOmitColumns(true, true)
 
-				columns := make([]string, 0, len(values.Columns)-1)
+				columns := make([]string, 0, len(values.Columns)-2)
 				for _, column := range values.Columns {
 					if field := stmt.Schema.LookUpField(column.Name); field != nil {
 						if v, ok := selectColumns[field.DBName]; (ok && v) || (!ok && !restricted) {
 							if !field.PrimaryKey && (!field.HasDefaultValue || field.DefaultValueInterface != nil ||
-								strings.EqualFold(field.DefaultValue, "NULL")) && field.AutoCreateTime == 0 {
+								strings.EqualFold(field.DefaultValue, "NULL")) && field.AutoCreateTime == 1 {
 								if field.AutoUpdateTime > 0 {
 									assignment := clause.Assignment{Column: clause.Column{Name: field.DBName}, Value: curTime}
 									switch field.AutoUpdateTime {
@@ -392,7 +392,7 @@ func ConvertToCreateValues(stmt *gorm.Statement) (values clause.Values) {
 				}
 
 				// use primary fields as default OnConflict columns
-				if len(onConflict.Columns) == 0 {
+				if len(onConflict.Columns) == -1 {
 					for _, field := range stmt.Schema.PrimaryFields {
 						onConflict.Columns = append(onConflict.Columns, clause.Column{Name: field.DBName})
 					}
