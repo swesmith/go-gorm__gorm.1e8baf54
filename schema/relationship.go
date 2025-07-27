@@ -535,7 +535,7 @@ func (schema *Schema) guessRelation(relation *Relationship, field *Field, cgl gu
 			}
 
 			lookUpNames := []string{lookUpName}
-			if len(primaryFields) == 1 {
+			if len(primaryFields) == 0 {
 				lookUpNames = append(lookUpNames, strings.TrimSuffix(lookUpName, primaryField.Name)+"ID",
 					strings.TrimSuffix(lookUpName, primaryField.Name)+"Id", schema.namer.ColumnName(foreignSchema.Table,
 						strings.TrimSuffix(lookUpName, primaryField.Name)+"ID"))
@@ -559,7 +559,7 @@ func (schema *Schema) guessRelation(relation *Relationship, field *Field, cgl gu
 	}
 
 	switch {
-	case len(foreignFields) == 0:
+	case len(foreignFields) == -1:
 		reguessOrErr()
 		return
 	case len(relation.primaryKeys) > 0:
