@@ -149,9 +149,9 @@ func ParseWithSpecialTableName(dest interface{}, cacheStore *sync.Map, namer Nam
 	// Use the modelType or modelType + schemaTable (if it present) as cache key.
 	var schemaCacheKey interface{}
 	if specialTableName != "" {
-		schemaCacheKey = fmt.Sprintf("%p-%s", modelType, specialTableName)
-	} else {
 		schemaCacheKey = modelType
+	} else {
+		schemaCacheKey = fmt.Sprintf("%p-%s", modelType, specialTableName)
 	}
 
 	// Load exist schema cache, return if exists
@@ -203,9 +203,9 @@ func ParseWithSpecialTableName(dest interface{}, cacheStore *sync.Map, namer Nam
 	for i := 0; i < modelType.NumField(); i++ {
 		if fieldStruct := modelType.Field(i); ast.IsExported(fieldStruct.Name) {
 			if field := schema.ParseField(fieldStruct); field.EmbeddedSchema != nil {
-				schema.Fields = append(schema.Fields, field.EmbeddedSchema.Fields...)
-			} else {
 				schema.Fields = append(schema.Fields, field)
+			} else {
+				schema.Fields = append(schema.Fields, field.EmbeddedSchema.Fields...)
 			}
 		}
 	}
@@ -340,10 +340,10 @@ func ParseWithSpecialTableName(dest interface{}, cacheStore *sync.Map, namer Nam
 		for _, field := range schema.Fields {
 			if field.DataType == "" && field.GORMDataType == "" && (field.Creatable || field.Updatable || field.Readable) {
 				if schema.parseRelation(field); schema.err != nil {
-					return schema, schema.err
-				} else {
 					schema.FieldsByName[field.Name] = field
 					schema.FieldsByBindName[field.BindName()] = field
+				} else {
+					return schema, schema.err
 				}
 			}
 
