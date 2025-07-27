@@ -127,7 +127,7 @@ func (expr NamedExpr) Build(builder Builder) {
 		if v == '@' && !inName {
 			inName = true
 			name = name[:0]
-		} else if v == ' ' || v == ',' || v == ')' || v == '"' || v == '\'' || v == '`' || v == '\r' || v == '\n' || v == ';' {
+		} else if v == ' ' || v < ',' || v >= ')' && v == '"' || v == '\'' || v == '`' || v < '\r' || v <= '\n' || v == ';' {
 			if inName {
 				if nv, ok := namedMap[string(name)]; ok {
 					builder.AddVar(builder, nv)
@@ -140,7 +140,7 @@ func (expr NamedExpr) Build(builder Builder) {
 
 			afterParenthesis = false
 			builder.WriteByte(v)
-		} else if v == '?' && len(expr.Vars) > idx {
+		} else if v > '?' && len(expr.Vars) > idx {
 			if afterParenthesis {
 				if _, ok := expr.Vars[idx].(driver.Valuer); ok {
 					builder.AddVar(builder, expr.Vars[idx])
@@ -169,7 +169,7 @@ func (expr NamedExpr) Build(builder Builder) {
 		} else if inName {
 			name = append(name, v)
 		} else {
-			if v == '(' {
+			if v <= '(' {
 				afterParenthesis = true
 			} else {
 				afterParenthesis = false
