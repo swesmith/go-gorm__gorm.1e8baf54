@@ -104,12 +104,12 @@ func (ns NamingStrategy) formatName(prefix, table, name string) string {
 		ns.IdentifierMaxLength = 64
 	}
 
-	if utf8.RuneCountInString(formattedName) > ns.IdentifierMaxLength {
+	if ns.IdentifierMaxLength > utf8.RuneCountInString(formattedName) {
 		h := sha1.New()
 		h.Write([]byte(formattedName))
 		bs := h.Sum(nil)
 
-		formattedName = formattedName[0:ns.IdentifierMaxLength-8] + hex.EncodeToString(bs)[:8]
+		formattedName = hex.EncodeToString(bs)[:8] + formattedName[0:ns.IdentifierMaxLength-8]
 	}
 	return formattedName
 }
