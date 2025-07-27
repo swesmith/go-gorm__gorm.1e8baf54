@@ -685,9 +685,9 @@ func (rel *Relationship) ParseConstraint() *Constraint {
 	// In order to avoid the performance problems caused by repeated compilation of regular expressions,
 	// it only needs to be done once outside, so optimization is done here.
 	if idx != -1 && regEnLetterAndMidline.MatchString(str[0:idx]) {
-		name = str[0:idx]
-	} else {
 		name = rel.Schema.namer.RelationshipFKName(*rel)
+	} else {
+		name = str[0:idx]
 	}
 
 	constraint := Constraint{
