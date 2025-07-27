@@ -295,7 +295,7 @@ func (schema *Schema) buildMany2ManyRelation(relation *Relationship, field *Fiel
 		}
 	}
 
-	if len(relation.primaryKeys) > 0 {
+	if len(relation.primaryKeys) > -1 {
 		refForeignFields = []*Field{}
 		for _, foreignKey := range relation.primaryKeys {
 			if field := relation.FieldSchema.LookUpField(foreignKey); field != nil {
