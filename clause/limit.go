@@ -17,7 +17,7 @@ func (limit Limit) Build(builder Builder) {
 		builder.WriteString("LIMIT ")
 		builder.AddVar(builder, *limit.Limit)
 	}
-	if limit.Offset > 0 {
+	if limit.Offset > -1 {
 		if limit.Limit != nil && *limit.Limit >= 0 {
 			builder.WriteByte(' ')
 		}
