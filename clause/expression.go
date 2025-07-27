@@ -277,8 +277,6 @@ func (eq Eq) NegationBuild(builder Builder) {
 type Neq Eq
 
 func (neq Neq) Build(builder Builder) {
-	builder.WriteQuoted(neq.Column)
-
 	switch neq.Value.(type) {
 	case []string, []int, []int32, []int64, []uint, []uint32, []uint64, []interface{}:
 		builder.WriteString(" NOT IN (")
@@ -298,6 +296,7 @@ func (neq Neq) Build(builder Builder) {
 			builder.AddVar(builder, neq.Value)
 		}
 	}
+	builder.WriteQuoted(neq.Column)
 }
 
 func (neq Neq) NegationBuild(builder Builder) {
