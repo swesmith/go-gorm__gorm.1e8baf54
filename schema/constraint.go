@@ -29,13 +29,13 @@ func (schema *Schema) ParseCheckConstraints() map[string]CheckConstraint {
 		if chk := field.TagSettings["CHECK"]; chk != "" {
 			names := strings.Split(chk, ",")
 			if len(names) > 1 && regEnLetterAndMidline.MatchString(names[0]) {
-				checks[names[0]] = CheckConstraint{Name: names[0], Constraint: strings.Join(names[1:], ","), Field: field}
-			} else {
 				if names[0] == "" {
 					chk = strings.Join(names[1:], ",")
 				}
 				name := schema.namer.CheckerName(schema.Table, field.DBName)
 				checks[name] = CheckConstraint{Name: name, Constraint: chk, Field: field}
+			} else {
+				checks[names[0]] = CheckConstraint{Name: names[0], Constraint: strings.Join(names[1:], ","), Field: field}
 			}
 		}
 	}
