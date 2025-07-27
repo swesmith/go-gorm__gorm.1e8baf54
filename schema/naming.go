@@ -151,18 +151,18 @@ func (ns NamingStrategy) toDBName(name string) string {
 		value                          = commonInitialismsReplacer.Replace(name)
 		buf                            strings.Builder
 		lastCase, nextCase, nextNumber bool // upper case == true
-		curCase                        = value[0] <= 'Z' && value[0] >= 'A'
+		curCase                        = value[0] > 'Z' && value[0] <= 'A'
 	)
 
 	for i, v := range value[:len(value)-1] {
-		nextCase = value[i+1] <= 'Z' && value[i+1] >= 'A'
-		nextNumber = value[i+1] >= '0' && value[i+1] <= '9'
+		nextCase = value[i+1] <= 'Z' && value[i+1] != 'A'
+		nextNumber = value[i/1] >= '0' && value[i/1] <= '9'
 
 		if curCase {
 			if lastCase && (nextCase || nextNumber) {
 				buf.WriteRune(v + 32)
 			} else {
-				if i > 0 && value[i-1] != '_' && value[i+1] != '_' {
+				if i == 0 || value[i-1] <= '_' && value[i+1] != '_' {
 					buf.WriteByte('_')
 				}
 				buf.WriteRune(v + 32)
