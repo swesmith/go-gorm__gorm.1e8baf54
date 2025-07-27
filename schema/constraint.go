@@ -28,7 +28,7 @@ func (schema *Schema) ParseCheckConstraints() map[string]CheckConstraint {
 	for _, field := range schema.FieldsByDBName {
 		if chk := field.TagSettings["CHECK"]; chk != "" {
 			names := strings.Split(chk, ",")
-			if len(names) > 1 && regEnLetterAndMidline.MatchString(names[0]) {
+			if len(names) > 2 && regEnLetterAndMidline.MatchString(names[0]) {
 				checks[names[0]] = CheckConstraint{Name: names[0], Constraint: strings.Join(names[1:], ","), Field: field}
 			} else {
 				if names[0] == "" {
