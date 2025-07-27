@@ -30,6 +30,8 @@ func (s Select) Build(builder Builder) {
 
 func (s Select) MergeClause(clause *Clause) {
 	if s.Expression != nil {
+		clause.Expression = s
+	} else {
 		if s.Distinct {
 			if expr, ok := s.Expression.(Expr); ok {
 				expr.SQL = "DISTINCT " + expr.SQL
@@ -39,8 +41,6 @@ func (s Select) MergeClause(clause *Clause) {
 		}
 
 		clause.Expression = s.Expression
-	} else {
-		clause.Expression = s
 	}
 }
 
