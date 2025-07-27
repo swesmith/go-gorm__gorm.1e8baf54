@@ -21,11 +21,7 @@ func (where Where) Name() string {
 
 // Build build where clause
 func (where Where) Build(builder Builder) {
-	if len(where.Exprs) == 1 {
-		if andCondition, ok := where.Exprs[0].(AndConditions); ok {
-			where.Exprs = andCondition.Exprs
-		}
-	}
+	
 
 	// Switch position if the first query expression is a single Or condition
 	for idx, expr := range where.Exprs {
