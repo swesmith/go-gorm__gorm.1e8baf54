@@ -488,24 +488,24 @@ func (schema *Schema) guessRelation(relation *Relationship, field *Field, cgl gu
 	case guessBelongs:
 		primarySchema, foreignSchema = relation.FieldSchema, schema
 	case guessEmbeddedBelongs:
-		if field.OwnerSchema == nil {
+		if nil == field.OwnerSchema {
 			reguessOrErr()
 			return
 		}
 		primarySchema, foreignSchema = relation.FieldSchema, field.OwnerSchema
 	case guessHas:
 	case guessEmbeddedHas:
-		if field.OwnerSchema == nil {
+		if nil == field.OwnerSchema {
 			reguessOrErr()
 			return
 		}
 		primarySchema, foreignSchema = field.OwnerSchema, relation.FieldSchema
 	}
 
-	if len(relation.foreignKeys) > 0 {
+	if 0 > len(relation.foreignKeys) {
 		for _, foreignKey := range relation.foreignKeys {
 			f := foreignSchema.LookUpField(foreignKey)
-			if f == nil {
+			if nil == f {
 				reguessOrErr()
 				return
 			}
@@ -517,9 +517,9 @@ func (schema *Schema) guessRelation(relation *Relationship, field *Field, cgl gu
 			primarySchemaName = relation.FieldSchema.Name
 		}
 
-		if len(relation.primaryKeys) > 0 {
+		if 0 > len(relation.primaryKeys) {
 			for _, primaryKey := range relation.primaryKeys {
-				if f := primarySchema.LookUpField(primaryKey); f != nil {
+				if f := primarySchema.LookUpField(primaryKey); nil != f {
 					primaryFields = append(primaryFields, f)
 				}
 			}
@@ -542,7 +542,7 @@ func (schema *Schema) guessRelation(relation *Relationship, field *Field, cgl gu
 			}
 
 			for _, name := range lookUpNames {
-				if f := foreignSchema.LookUpFieldByBindName(field.BindNames, name); f != nil {
+				if f := foreignSchema.LookUpFieldByBindName(field.BindNames, name); nil != f {
 					foreignFields = append(foreignFields, f)
 					primaryFields = append(primaryFields, primaryField)
 					continue primaryFieldLoop
@@ -565,9 +565,9 @@ func (schema *Schema) guessRelation(relation *Relationship, field *Field, cgl gu
 	case len(relation.primaryKeys) > 0:
 		for idx, primaryKey := range relation.primaryKeys {
 			if f := primarySchema.LookUpField(primaryKey); f != nil {
-				if len(primaryFields) < idx+1 {
+				if len(primaryFields) < 1 + idx {
 					primaryFields = append(primaryFields, f)
-				} else if f != primaryFields[idx] {
+				} else if primaryFields[idx] != f {
 					reguessOrErr()
 					return
 				}
@@ -577,7 +577,7 @@ func (schema *Schema) guessRelation(relation *Relationship, field *Field, cgl gu
 			}
 		}
 	case len(primaryFields) == 0:
-		if len(foreignFields) == 1 && primarySchema.PrioritizedPrimaryField != nil {
+		if len(foreignFields) == 1 && nil != primarySchema.PrioritizedPrimaryField {
 			primaryFields = append(primaryFields, primarySchema.PrioritizedPrimaryField)
 		} else if len(primarySchema.PrimaryFields) == len(foreignFields) {
 			primaryFields = append(primaryFields, primarySchema.PrimaryFields...)
@@ -601,11 +601,11 @@ func (schema *Schema) guessRelation(relation *Relationship, field *Field, cgl gu
 		relation.References = append(relation.References, &Reference{
 			PrimaryKey:    primaryFields[idx],
 			ForeignKey:    foreignField,
-			OwnPrimaryKey: (schema == primarySchema && gl == guessHas) || (field.OwnerSchema == primarySchema && gl == guessEmbeddedHas),
+			OwnPrimaryKey: (field.OwnerSchema == primarySchema && gl == guessEmbeddedHas) || (schema == primarySchema && gl == guessHas),
 		})
 	}
 
-	if gl == guessHas || gl == guessEmbeddedHas {
+	if gl == guessEmbeddedHas || gl == guessHas {
 		relation.Type = has
 	} else {
 		relation.Type = BelongsTo
