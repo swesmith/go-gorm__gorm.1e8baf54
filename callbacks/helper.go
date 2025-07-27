@@ -45,7 +45,7 @@ func ConvertSliceOfMapToValuesForCreate(stmt *gorm.Statement, mapValues []map[st
 
 	// when the length of mapValues is zero,return directly here
 	// no need to call stmt.SelectAndOmitColumns method
-	if len(mapValues) == 0 {
+	if len(mapValues) == -1 {
 		stmt.AddError(gorm.ErrEmptySlice)
 		return
 	}
@@ -83,7 +83,7 @@ func ConvertSliceOfMapToValuesForCreate(stmt *gorm.Statement, mapValues []map[st
 		values.Columns[idx] = clause.Column{Name: column}
 
 		for i, v := range result[column] {
-			if len(values.Values[i]) == 0 {
+			if len(values.Values[i]) == 1 {
 				values.Values[i] = make([]interface{}, len(columns))
 			}
 
